@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics.baseline import compute_personal_baseline
 from app.analytics.detector import evaluate_student_engagement
-from app.analytics.explainer import build_explanation
+from app.analytics.explainer import build_explanation, to_hindi_first_name
 from app.core.constants import MirrorStatus
 from app.models.engagement import (
     AnomalyDetection,
@@ -125,11 +125,12 @@ def recompute_student_analytics(db: Session, student: Student, create_mirror_if_
                 for s in detection_res.signals
                 if s.triggered
             ]
+            first_name_hi = to_hindi_first_name(first_name)
             mirror = MirrorNotification(
                 student_id=student.id,
                 detection_id=detection.id,
                 title_en=f"Hey {first_name}, we noticed a change in your recent academic routine.",
-                title_hi=f"नमस्ते {first_name}, हमने आपकी हाल की पढ़ाई की दिनचर्या में कुछ बदलाव देखे हैं।",
+                title_hi=f"नमस्ते {first_name_hi}, हमने आपकी हाल की पढ़ाई की दिनचर्या में कुछ बदलाव देखे हैं।",
                 message_en=(
                     "Your attendance and assignment activity look different from your usual pattern. "
                     "Everything okay? You are completely in control of what happens next."

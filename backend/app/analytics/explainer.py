@@ -4,6 +4,28 @@ from typing import List
 from app.analytics.baseline import BaselineStats
 from app.analytics.detector import DetectionResult
 
+HINDI_FIRST_NAMES = {
+    "Arjun": "अर्जुन",
+    "Rohan": "रोहन",
+    "Meera": "मीरा",
+    "Ananya": "अनन्या",
+    "Kabir": "कबीर",
+    "Sneha": "स्नेहा",
+    "Aditya": "आदित्य",
+    "Diya": "दीया",
+    "Vikram": "विक्रम",
+    "Pooja": "पूजा",
+    "Devika": "देविका",
+    "Siddharth": "सिद्धार्थ",
+    "Neha": "नेहा",
+    "Ishaan": "ईशान",
+    "Priya": "प्रिया",
+}
+
+
+def to_hindi_first_name(name: str) -> str:
+    return HINDI_FIRST_NAMES.get(name, name)
+
 
 @dataclass
 class ExplanationPayload:

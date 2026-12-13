@@ -402,10 +402,9 @@ def seed_demo_database(db: Session, force: bool = False) -> dict:
         ]
     )
 
-    # Case 2: Meera -> Assigned to Priya Mehta (Appointment Scheduled)
+    # Case 2: Meera -> Assigned to Priya Mehta (Closed Complete - historical reference)
     meera = student_map["UNI2024003"]
-    case2_created = now - timedelta(days=4)
-    appt_dt = now + timedelta(days=2)
+    case2_created = now - timedelta(days=9)
     payload2 = sn_adapter.build_table_payload(
         case_number="BCN-2026-0095",
         student_identifier=meera.student_code,
@@ -414,10 +413,10 @@ def seed_demo_database(db: Session, force: bool = False) -> dict:
         student_approved_summary="Adjusting to hostel life and semester workload in first year; would appreciate a short check-in.",
         preferred_contact_method=ContactMethod.IN_PERSON.value,
         assigned_adviser_name="Priya Mehta",
-        case_status=CaseStatus.APPOINTMENT_SCHEDULED.value,
+        case_status=CaseStatus.CLOSED.value,
         priority=CasePriority.STANDARD.value,
         created_at=case2_created,
-        follow_up_date=now + timedelta(days=3),
+        follow_up_date=None,
         consent_confirmation_ref="CNS-UNI2024003-CASE95",
     )
     sn2 = sn_adapter.create_wellbeing_case(payload2, sequence_hint=95)
@@ -437,16 +436,16 @@ def seed_demo_database(db: Session, force: bool = False) -> dict:
         consent_confirmed=True,
         consent_reference="CNS-UNI2024003-CASE95",
         student_approved_summary="Adjusting to hostel life and semester workload in first year; would appreciate a short check-in.",
-        status=CaseStatus.APPOINTMENT_SCHEDULED.value,
+        status=CaseStatus.CLOSED.value,
         priority=CasePriority.STANDARD.value,
         servicenow_sys_id=sn2.sys_id,
         servicenow_number=sn2.number,
         servicenow_mode=sn2.mode,
         servicenow_sync_status=sn2.sync_status,
         servicenow_payload_json=sn2.payload,
-        appointment_at=appt_dt,
         created_at=case2_created,
-        updated_at=now - timedelta(days=1),
+        updated_at=now - timedelta(days=2),
+        closed_at=now - timedelta(days=2),
     )
     db.add(sr2)
     db.flush()
@@ -467,28 +466,19 @@ def seed_demo_database(db: Session, force: bool = False) -> dict:
                 support_request_id=sr2.id,
                 actor_user_id=priya.user_id,
                 actor_role=UserRole.COUNSELLOR.value,
-                action_type="appointment_scheduled",
-                previous_status=CaseStatus.INITIAL_CONTACT_PENDING.value,
-                new_status=CaseStatus.APPOINTMENT_SCHEDULED.value,
-                message_en="In-person appointment scheduled at Student Wellbeing Centre, Block B.",
-                message_hi="छात्र कल्याण केंद्र, ब्लॉक बी में प्रत्यक्ष मुलाकात निर्धारित की गई।",
-                created_at=now - timedelta(days=1),
-            ),
-            FollowUpReminder(
-                support_request_id=sr2.id,
-                student_id=meera.id,
-                counsellor_id=priya.id,
-                reminder_type="day_7",
-                due_at=now + timedelta(days=3),
-                status="pending",
-                note="Day-7 follow-up check after scheduled session.",
+                action_type="close",
+                previous_status=CaseStatus.SUPPORT_IN_PROGRESS.value,
+                new_status=CaseStatus.CLOSED.value,
+                message_en="Initial transition support completed. Student comfortable reaching out anytime.",
+                message_hi="प्रारंभिक सहायता पूरी हुई। छात्र आवश्यकता पड़ने पर कभी भी संपर्क कर सकते हैं।",
+                created_at=now - timedelta(days=2),
             ),
         ]
     )
 
-    # Case 3: Diya -> Assigned to Dr. Rajeshwari Nair (for RBAC isolation testing)
+    # Case 3 & Case 4: Diya & Kabir -> Assigned to Dr. Rajeshwari Nair (2 active cases so capacity routing sends Arjun to Priya!)
     diya = student_map["UNI2024008"]
-    case3_created = now - timedelta(days=8)
+    case3_created = now - timedelta(days=4)
     payload3 = sn_adapter.build_table_payload(
         case_number="BCN-2026-0091",
         student_identifier=diya.student_code,
@@ -497,10 +487,10 @@ def seed_demo_database(db: Session, force: bool = False) -> dict:
         student_approved_summary="Looking for study planning techniques for engineering mechanics.",
         preferred_contact_method=ContactMethod.VIDEO_SESSION.value,
         assigned_adviser_name="Dr. Rajeshwari Nair",
-        case_status=CaseStatus.CLOSED.value,
+        case_status=CaseStatus.APPOINTMENT_SCHEDULED.value,
         priority=CasePriority.STANDARD.value,
         created_at=case3_created,
-        follow_up_date=None,
+        follow_up_date=now + timedelta(days=2),
         consent_confirmation_ref="CNS-UNI2024008-CASE91",
     )
     sn3 = sn_adapter.create_wellbeing_case(payload3, sequence_hint=91)
@@ -520,18 +510,63 @@ def seed_demo_database(db: Session, force: bool = False) -> dict:
         consent_confirmed=True,
         consent_reference="CNS-UNI2024008-CASE91",
         student_approved_summary="Looking for study planning techniques for engineering mechanics.",
-        status=CaseStatus.CLOSED.value,
+        status=CaseStatus.APPOINTMENT_SCHEDULED.value,
         priority=CasePriority.STANDARD.value,
         servicenow_sys_id=sn3.sys_id,
         servicenow_number=sn3.number,
         servicenow_mode=sn3.mode,
         servicenow_sync_status=sn3.sync_status,
         servicenow_payload_json=sn3.payload,
+        appointment_at=now + timedelta(days=2),
         created_at=case3_created,
         updated_at=now - timedelta(days=1),
-        closed_at=now - timedelta(days=1),
     )
     db.add(sr3)
+
+    kabir = student_map["UNI2024005"]
+    case4_created = now - timedelta(days=3)
+    payload4 = sn_adapter.build_table_payload(
+        case_number="BCN-2026-0092",
+        student_identifier=kabir.student_code,
+        department_name=kabir.department.name,
+        support_category=SupportCategory.SOCIAL_CAMPUS_ADJUSTMENT.value,
+        student_approved_summary="Seeking advice on balancing project deadlines and campus club responsibilities.",
+        preferred_contact_method=ContactMethod.UNIVERSITY_EMAIL.value,
+        assigned_adviser_name="Dr. Rajeshwari Nair",
+        case_status=CaseStatus.SUPPORT_IN_PROGRESS.value,
+        priority=CasePriority.STANDARD.value,
+        created_at=case4_created,
+        follow_up_date=now + timedelta(days=4),
+        consent_confirmation_ref="CNS-UNI2024005-CASE92",
+    )
+    sn4 = sn_adapter.create_wellbeing_case(payload4, sequence_hint=92)
+    sr4 = SupportRequest(
+        case_number="BCN-2026-0092",
+        student_id=kabir.id,
+        assigned_counsellor_id=rajeshwari.id,
+        department_id=kabir.department_id,
+        category=SupportCategory.SOCIAL_CAMPUS_ADJUSTMENT.value,
+        what_happened="Seeking advice on balancing project deadlines and campus club responsibilities.",
+        preferred_support_type="Time & workload balancing",
+        preferred_contact_method=ContactMethod.UNIVERSITY_EMAIL.value,
+        availability="Monday or Thursday mornings",
+        share_engagement_summary=False,
+        share_baseline_comparison=False,
+        share_explainable_signals=False,
+        consent_confirmed=True,
+        consent_reference="CNS-UNI2024005-CASE92",
+        student_approved_summary="Seeking advice on balancing project deadlines and campus club responsibilities.",
+        status=CaseStatus.SUPPORT_IN_PROGRESS.value,
+        priority=CasePriority.STANDARD.value,
+        servicenow_sys_id=sn4.sys_id,
+        servicenow_number=sn4.number,
+        servicenow_mode=sn4.mode,
+        servicenow_sync_status=sn4.sync_status,
+        servicenow_payload_json=sn4.payload,
+        created_at=case4_created,
+        updated_at=now - timedelta(days=1),
+    )
+    db.add(sr4)
 
     db.add(
         InAppNotification(
